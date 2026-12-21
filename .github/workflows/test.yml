@@ -20,7 +20,14 @@ jobs:
           Invoke-RestMethod get.scoop.sh -OutFile install.ps1
           ./install.ps1 -RunAsAdmin
           $env:PATH = "$HOME\scoop\shims;$env:PATH"
-          scoop install ./bucket/agent-graph.json
+          if ($env:GITHUB_REF -eq 'refs/heads/main') {
+            # The README's commands, against the bucket as published.
+            scoop bucket add the-40-thieves https://github.com/The-40-Thieves/scoop-bucket
+            scoop install the-40-thieves/agent-graph
+          } else {
+            # A full path: Scoop reads ./bucket/x.json as a bucket name.
+            scoop install "$PWD\bucket\agent-graph.json"
+          }
           $want = (Get-Content bucket/agent-graph.json -Raw | ConvertFrom-Json).version
           $got = agent-graph --version
           if ($got -ne "agent-graph $want") { throw "expected agent-graph $want, got '$got'" }
