@@ -1,0 +1,29 @@
+name: test manifests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+      - name: Install agent-graph with Scoop and run it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-RestMethod get.scoop.sh -OutFile install.ps1
+          ./install.ps1 -RunAsAdmin
+          $env:PATH = "$HOME\scoop\shims;$env:PATH"
+          scoop install ./bucket/agent-graph.json
+          $want = (Get-Content bucket/agent-graph.json -Raw | ConvertFrom-Json).version
+          $got = agent-graph --version
+          if ($got -ne "agent-graph $want") { throw "expected agent-graph $want, got '$got'" }
+          if (-not (Get-Command agent-graph-mcp)) { throw 'agent-graph-mcp has no shim' }
+          agent-graph selftest --json
+          if ($LASTEXITCODE) { throw "selftest exited with $LASTEXITCODE" }

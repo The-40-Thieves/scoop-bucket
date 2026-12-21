@@ -1,0 +1,69 @@
+name: bump agent-graph manifest
+on:
+  schedule:
+    - cron: '45 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'agent-graph release tag to bump to, e.g. v0.2.0 (empty = latest non-prerelease, non-draft release)'
+        type: string
+        default: ''
+
+concurrency:
+  group: agent-graph-manifest
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          fetch-depth: 0
+
+      - name: Compare the target release with the manifest
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG}"
+          if [[ -z "$tag" ]]; then
+            tag=$(gh release list -R The-40-Thieves/agent-graph \
+              --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::expected a stable release tag such as v0.2.0"
+            exit 1
+          fi
+          current=$(jq -er .version bucket/agent-graph.json)
+          echo "tag=${tag}" >>"$GITHUB_OUTPUT"
+          if [[ "$tag" == "v${current}" ]]; then
+            echo "::notice::bucket/agent-graph.json is already at ${tag}, nothing to do"
+          else
+            echo "bump=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Download and verify the release's manifest
+        if: steps.target.outputs.bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/release
+          bash scripts/verify-agent-graph.sh "$TAG" /tmp/release
+          cp /tmp/release/agent-graph.json bucket/agent-graph.json
+
+      - name: Prepare the review branch
+        if: steps.target.outputs.bump
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          MANIFEST_NAME: agent-graph
+        run: bash scripts/prepare-manifest-review.sh

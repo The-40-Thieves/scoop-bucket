@@ -1,0 +1,26 @@
+{
+  "version": "0.1.0",
+  "description": "Cross-agent transcript graph extractor, query CLI, and MCP server",
+  "homepage": "https://github.com/The-40-Thieves/agent-graph",
+  "license": "Apache-2.0",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/The-40-Thieves/agent-graph/releases/download/v0.1.0/agent-graph-v0.1.0-x86_64-pc-windows-msvc.zip",
+      "hash": "ee811558f7b1a857db4e6b64a71aa316f2632e9e12f3213d089b0a6b6fab72b1",
+      "extract_dir": "agent-graph-v0.1.0-x86_64-pc-windows-msvc"
+    }
+  },
+  "bin": [
+    "agent-graph.exe",
+    "agent-graph-mcp.exe"
+  ],
+  "checkver": "github",
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/The-40-Thieves/agent-graph/releases/download/v$version/agent-graph-v$version-x86_64-pc-windows-msvc.zip",
+        "extract_dir": "agent-graph-v$version-x86_64-pc-windows-msvc"
+      }
+    }
+  }
+}
